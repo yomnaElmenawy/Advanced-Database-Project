@@ -6,6 +6,7 @@
 
 **A full-stack recipe management system — search, filter, and manage your recipes with a clean UI, RESTful API, and MongoDB NoSQL backend.**
 
+[![tests](https://github.com/yomnaElmenawy/Advanced-Database-Project/actions/workflows/tests.yml/badge.svg)](https://github.com/yomnaElmenawy/Advanced-Database-Project/actions/workflows/tests.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-≥18-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
 [![MongoDB](https://img.shields.io/badge/MongoDB-6-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com)
