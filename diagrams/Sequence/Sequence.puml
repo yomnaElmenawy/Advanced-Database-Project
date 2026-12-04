@@ -1,0 +1,83 @@
+@startuml RecipeVault_Sequence_CreateView
+skinparam sequenceMessageAlign center
+
+
+actor User
+participant "Frontend\n(HTML / JS)" as FE
+participant "Backend\n(Node.js / Express)" as BE
+participant "MongoDB" as DB
+
+== CREATE RECIPE ==
+
+User -> FE    : Enter recipe data\n(name, category, times, etc.)
+FE   -> BE    : POST /api/recipes\n{ name, category, … }
+BE   -> DB    : insertOne(recipeDoc)
+DB   --> BE   : Document created (ObjectId assigned)
+BE   --> FE   : 201 Created\n{ _id, name, category, … }
+FE   --> User : Success toast +\ngrid re-rendered
+
+== VIEW RECIPE ==
+
+User -> FE    : Click recipe card
+FE   -> BE    : GET /api/recipes/:id
+BE   -> DB    : findById(id)
+DB   --> BE   : Recipe document
+BE   --> FE   : 200 OK\n{ _id, name, ingredients, … }
+FE   --> User : Recipe detail modal displayed
+
+@enduml
+```
+
+---
+
+
+@startuml RecipeVault_Sequence_Lifecycle
+skinparam sequenceMessageAlign center
+
+
+actor User
+participant "Frontend\n(HTML / JS)"      as FE
+participant "Security Layer\n(CORS + Rate Limit)" as SEC
+participant "Backend\n(Node.js / Express)" as BE
+participant MongoDB                       as DB
+
+== Create Recipe Flow ==
+
+User -> FE  : Fill form → click Save
+FE   -> SEC : POST /api/recipes
+SEC  -> SEC : Check rate limit\n(100 req / 15 min)
+SEC  --> FE : 429 Too Many Requests (if exceeded)
+SEC  -> BE  : Forward request
+BE   -> BE  : sanitiseRecipeBody(body)\nvalidate enum fields
+BE   -> DB  : Recipe.create(data)\n≡ db.recipes.insertOne(data)
+DB   --> BE : Saved document (_id, timestamps)
+BE   --> SEC: 201 Created { recipe }
+SEC  --> FE : 201 Created
+FE   --> User : Toast "Recipe added" +\nprepend card to grid
+
+== Update Recipe Flow ==
+
+User -> FE  : Click Edit → modify → Save
+FE   -> SEC : PUT /api/recipes/:id\n{ updated fields }
+SEC  -> SEC : Check rate limit
+SEC  -> BE  : Forward request
+BE   -> BE  : sanitiseRecipeBody(body)\nwhitelist updatable fields
+BE   -> DB  : Recipe.findByIdAndUpdate(id, updates,\n{ new:true, runValidators:true })\n≡ db.recipes.updateOne({ _id }, { $set })
+DB   --> BE : Updated document
+BE   --> SEC: 200 OK { recipe }
+SEC  --> FE : 200 OK
+FE   --> User : Toast "Recipe updated" +\ncard refreshed in grid
+
+== Delete Recipe Flow ==
+
+User -> FE  : Click Delete → confirm dialog
+FE   -> SEC : DELETE /api/recipes/:id
+SEC  -> SEC : Check rate limit
+SEC  -> BE  : Forward request
+BE   -> DB  : Recipe.findByIdAndDelete(id)\n≡ db.recipes.deleteOne({ _id })
+DB   --> BE : Deleted document (confirmation)
+BE   --> SEC: 200 OK { message: "Recipe deleted" }
+SEC  --> FE : 200 OK
+FE   --> User : Toast "Recipe deleted" +\ncard removed from grid
+
+@enduml

@@ -1,0 +1,55 @@
+@startuml RecipeVault_Architecture
+skinparam monochrome true
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam package {
+  FontStyle bold
+}
+
+package "Frontend (Nginx + HTML / CSS / JS)" {
+  [Recipes Grid Page]   as PG
+  [Recipe Detail Modal] as PD
+  [Create / Edit Form]  as PF
+  [Search & Filter Bar] as PS
+}
+
+package "Security Layer" {
+  [CORS Policy\n(allowedOrigins)]        as CORS
+  [Rate Limiter\n(100 req / 15 min)]     as RL
+}
+
+package "Backend (Node.js / Express 4)" {
+  [Recipe Router\n/api/recipes]          as Router
+  [Recipe Controller\n(CRUD handlers)]   as Ctrl
+  [Input Sanitizer\n(sanitiseRecipeBody\nescapeRegex)] as San
+  [Mongoose ODM\n(v7.x)]                 as ODM
+  [Error Handler\n(middleware)]          as EH
+}
+
+package "MongoDB Layer" {
+  database "recipes Collection"          as Col
+  [Text Index\nname (×10) · ingredients (×5) · description (×1)] as TI
+  [Category Index\n(enum filter)]        as CI
+  [createdAt Index\n(sort: newest / oldest)] as DI
+}
+
+PG --> CORS
+PD --> CORS
+PF --> CORS
+PS --> CORS
+
+CORS   --> RL     : Security Headers
+RL     --> Router : All Requests
+
+Router --> Ctrl   : Route dispatch
+Ctrl   --> San    : validate & sanitise
+San    --> ODM    : clean data
+ODM    --> Col    : find · create\nfindByIdAndUpdate\nfindByIdAndDelete
+
+Col --> TI
+Col --> CI
+Col --> DI
+
+Ctrl --> EH : next(err)
+
+@enduml

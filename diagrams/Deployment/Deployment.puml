@@ -1,0 +1,53 @@
+@startuml RecipeVault_Deployment
+skinparam componentStyle rectangle
+skinparam node {
+  BackgroundColor White
+  BorderColor #333333
+}
+skinparam package {
+  BorderColor #555555
+  FontStyle bold
+}
+
+package "Docker Compose" {
+  artifact "docker-compose.yml" as YML
+}
+
+package "Docker Host" {
+
+  package "Frontend Container\nrecipevault-frontend" {
+    node "Nginx\n(Host Port: 80 → Container: 80)" as Nginx
+  }
+
+  package "Backend Container\nrecipevault-api" {
+    node "Node.js / Express\n(Host Port: 5001 → Container: 5000)" as API
+  }
+
+  package "Database Container\nrecipevault-mongo" {
+    database "MongoDB 6\n(Host Port: 27017 → Container: 27017)\n[healthcheck: mongosh ping]" as Mongo
+  }
+
+  package "Named Volume" {
+    storage "mongo_data\n(/data/db)" as Vol
+  }
+
+  package "Docker Network" {
+    node "recipevault-network\n(default bridge)" as Net
+  }
+
+}
+
+YML  --> Nginx : Build & Run\n(../frontend Dockerfile)
+YML  --> API   : Build & Run\n(../backend Dockerfile)
+YML  --> Mongo : Pull & Run\n(mongo:6)
+YML  --> Net   : Create Network
+
+Nginx --> API   : HTTP reverse proxy\n/api → :5000\n(depends_on: backend)
+API   --> Mongo : MongoDB Wire Protocol\nMONGO_URI=mongodb://mongo:27017/recipevault\n(depends_on: mongo [healthy])
+Mongo --> Vol   : Persist data
+
+Nginx --> Net : Connect
+API   --> Net : Connect
+Mongo --> Net : Connect
+
+@enduml

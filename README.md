@@ -69,8 +69,8 @@ Browser → Nginx (port 80) → Express API (port 5000) → MongoDB (port 27017)
 ### 1 — Clone
 
 ```bash
-git clone https://github.com/your-username/recipevault.git
-cd recipevault
+git clone https://github.com/yomnaElmenawy/Advanced-Database-Project.git
+cd Advanced-Database-Project
 ```
 
 ### 2 — Configure environment
@@ -198,7 +198,7 @@ This loads 4 sample Middle-Eastern recipes (Shakshuka, Koshari, Om Ali, Falafel 
 
 | Status | Cause |
 |---|---|
-| `400` | Validation error or invalid ObjectId |
+| `400` | Validation error, invalid category/difficulty, non-numeric value, malformed JSON or invalid ObjectId |
 | `404` | Recipe not found |
 | `429` | Rate limit exceeded (100 req / 15 min) |
 | `500` | Internal server error |
@@ -210,7 +210,7 @@ This loads 4 sample Middle-Eastern recipes (Shakshuka, Koshari, Om Ali, Falafel 
 ### Folder Structure
 
 ```
-recipevault/
+Advanced-Database-Project/
 ├── backend/
 │   ├── config/
 │   │   └── db.js                  # Mongoose connection — exits on failure (Docker restart)
@@ -222,6 +222,9 @@ recipevault/
 │   │   └── Recipe.js              # Schema with text index (name×10, ingredients×5, desc×1)
 │   ├── routes/
 │   │   └── recipes.js             # Express Router — maps verbs → controller functions
+│   ├── utils/
+│   │   └── validateRecipe.js      # Whitelist + type checks for request bodies
+│   ├── test/                      # node:test unit tests (no database needed)
 │   ├── Dockerfile
 │   ├── package.json
 │   ├── seed.js                    # Sample data loader (idempotent)
@@ -237,14 +240,15 @@ recipevault/
 │   ├── docker-compose.yml         # Three-service stack with health check
 │   └── Dockerfile                 # Frontend image (Nginx + static files)
 │
-├── Digrams/                       # PlantUML source + rendered PNGs
+├── diagrams/                      # PlantUML source + rendered PNGs
 │   ├── Arch/                      # System architecture
 │   ├── Component/                 # Component diagram
 │   ├── Datamodeling/              # Data model
 │   ├── Deployment/                # Docker deployment topology
-│   ├── Sequance/                  # Sequence diagrams (create & view flows)
+│   ├── Sequence/                  # Sequence diagrams (create & view flows)
 │   └── UseCase/                   # Use case diagram
 │
+├── docs/                          # Proposal, presentation, documentation
 ├── .env.example
 └── README.md
 ```
@@ -329,6 +333,7 @@ Open `frontend/index.html` in your browser. The frontend auto-detects that it's 
 | `npm start` | Start production server |
 | `npm run dev` | Start dev server with nodemon (hot reload) |
 | `npm run seed` | Seed MongoDB with sample recipes |
+| `npm test` | Run unit tests (validation + error handling) |
 
 ---
 
@@ -341,7 +346,7 @@ Open `frontend/index.html` in your browser. The frontend auto-detects that it's 
 | **Input sanitisation** | All fields cast to correct types and trimmed before Mongoose validation |
 | **Allowlist validation** | `category` and `difficulty` checked against hardcoded arrays before DB write |
 | **Regex injection** | Search terms escaped with `str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')` before `$regex` |
-| **ObjectId safety** | Mongoose `CastError` caught and returned as `400` — not `500` |
+| **Cast safety** | Bad ObjectIds and non-numeric values return `400` — not `500` |
 
 ---
 
@@ -381,7 +386,7 @@ docker exec -it recipevault-api sh
 
 ## 📊 Diagrams
 
-Architecture and design diagrams (PlantUML source + rendered PNG) are in the `Digrams/` folder:
+Architecture and design diagrams (PlantUML source + rendered PNG) are in the [`diagrams/`](diagrams) folder:
 
 | Diagram | Description |
 |---|---|
@@ -389,8 +394,23 @@ Architecture and design diagrams (PlantUML source + rendered PNG) are in the `Di
 | `Component/` | Component relationships |
 | `Datamodeling/` | MongoDB document model |
 | `Deployment/` | Docker container topology |
-| `Sequance/` | Request sequence flows |
+| `Sequence/` | Request sequence flows |
 | `UseCase/` | User interaction use cases |
+
+---
+
+<p align="center">
+  <img src="diagrams/Arch/Arch.png" alt="RecipeVault architecture" width="700"/>
+</p>
+
+---
+
+## 📚 Project Documents
+
+- [Project proposal (PDF)](docs/Proposal.pdf)
+- [Presentation (PPTX)](docs/RecipeVault-Presentation.pptx)
+- [Technical documentation](docs/Documentation.md)
+- [Proposal (Markdown)](docs/Project_Proposal.md) · [Presentation notes](docs/Project_Presentation.md)
 
 ---
 

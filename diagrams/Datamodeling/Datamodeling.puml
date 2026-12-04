@@ -1,0 +1,58 @@
+
+@startuml RecipeVault_DataModel
+skinparam class {
+  BackgroundColor White
+  BorderColor #333333
+  HeaderBackgroundColor }
+
+class "Recipe Document" as Recipe <<MongoDB Document>> {
+  + _id          : ObjectId  <<PK, auto>>
+  + name         : String    <<required, max:120>>
+  + category     : String    <<enum: 6 values>>
+  + description  : String    <<optional, max:500>>
+  + prepTime     : Number    <<min:0, default:0>>
+  + cookTime     : Number    <<min:0, default:0>>
+  + servings     : Number    <<min:1, default:1>>
+  + difficulty   : String    <<enum: Easy|Medium|Hard>>
+  + ingredients  : String    <<newline-separated list>>
+  + instructions : String    <<newline-separated steps>>
+  + createdAt    : Date      <<auto (timestamps)>>
+  + updatedAt    : Date      <<auto (timestamps)>>
+}
+
+note right of Recipe
+  NoSQL Design Notes:
+  ─────────────────────────────────────
+  • Single-collection design — no JOINs required.
+  • ingredients & instructions stored as plain
+    text strings (one item per line), giving
+    natural textarea ↔ DB round-trip with
+    zero serialisation overhead.
+  • Compound text index: name(×10),
+    ingredients(×5), description(×1)
+    enables weighted full-text search.
+  • category enum enforced by Mongoose ODM
+    (not a foreign key to a separate table).
+  • All recipe data fetched in a single
+    db.recipes.findOne() call — O(1) by _id.
+end note
+
+class "Category Values" as Cat <<Enum>> {
+  Breakfast
+  Lunch
+  Dinner
+  Dessert
+  Snack
+  Drink
+}
+
+class "Difficulty Values" as Diff <<Enum>> {
+  Easy
+  Medium
+  Hard
+}
+
+Recipe "category" --> Cat  : constrained by
+Recipe "difficulty" --> Diff : constrained by
+
+@enduml

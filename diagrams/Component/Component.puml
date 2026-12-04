@@ -1,0 +1,46 @@
+@startuml RecipeVault_ComponentIndexes
+skinparam componentStyle rectangle
+skinparam component {
+}
+skinparam database {
+}
+
+component "Recipe Router\n[GET / POST]\n[GET /:id  PUT /:id  DELETE /:id]" as Router
+component "Recipe Controller\n(recipeController.js)" as Ctrl
+component "Mongoose ODM\n(Recipe model)" as ODM
+
+database "MongoDB — recipevault database" {
+
+  component "recipes Collection" as Col
+
+  note right of Col
+    Document Fields:
+    ─────────────────────────
+    _id          : ObjectId (PK)
+    name         : String (req, max 120)
+    category     : String (enum 6 values)
+    description  : String (max 500)
+    prepTime     : Number (min 0)
+    cookTime     : Number (min 0)
+    servings     : Number (min 1)
+    difficulty   : String (Easy|Medium|Hard)
+    ingredients  : String (newline-separated)
+    instructions : String (newline-separated)
+    createdAt    : Date (auto)
+    updatedAt    : Date (auto)
+  end note
+
+  component "Text Index\n{ name:10, ingredients:5, description:1 }\n→ $text / $regex search queries" as TI
+  component "Category Index\n{ category: 1 }\n→ ?category= filter" as CI
+  component "Timestamp Index\n{ createdAt: -1 }\n→ sort: newest / oldest" as DTI
+}
+
+Router --> Ctrl  : dispatch CRUD action
+Ctrl   --> ODM   : Recipe.find(query)\nRecipe.create(data)\nRecipe.findByIdAndUpdate()\nRecipe.findByIdAndDelete()
+ODM    --> Col   : MongoDB Wire Protocol
+
+Col --> TI  : accelerates text search
+Col --> CI  : accelerates category filter
+Col --> DTI : accelerates date sort
+
+@enduml
